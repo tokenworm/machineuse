@@ -34,4 +34,4 @@ sudo poetry config virtualenvs.in-project true
 sudo poetry install --no-dev
 
 # Copy systemd service file
-sudo cp container-manager.service /etc/systemd/system/ 
+sudo cp scripts/setup/container-manager.service /etc/systemd/system/ 
