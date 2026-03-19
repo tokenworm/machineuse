@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""
+FastAPI-based container instance manager for Wayland/Chromium containers
+"""
+
+import asyncio
+import json
+import random
+import string
+import subprocess
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional
+import psutil
+import aiofiles
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import uvicorn
+
+app = FastAPI(title="Container Instance Manager")
+
+# Configuration
+CONTAINER_BASE_NAME = "wayland-chromium"
+NGINX_CONFIG_PATH = "/etc/nginx/sites-available"
+INSTANCES_FILE = "/var/lib/container-manager/instances.json"
+BASE_DEBUG_PORT = 9222
+BASE_STREAM_PORT = 5000
+BASE_HTTP_PORT = 8080
+
+class ContainerInstance(BaseModel):
+    id: str
+    name: str
+    subdomain: str
+    debug_port: int
+    stream_port: int
+    http_port: int
+    created_at: datetime
+    status: str
+    pid: Optional[int] = None
+    cpu_percent: float = 0.0
+    memory_mb: float = 0.0
+
+class InstanceManager:
+    def __init__(self):
+        self.instances: Dict[str, ContainerInstance] = {}
+        self.load_instances()
+
+    async def load_instances(self):
+        """Load existing instances from file"""
+        try:
+            if Path(INSTANCES_FILE).exists():
+                async with aiofiles.open(INSTANCES_FILE, 'r') as f:
+                    data = json.loads(await f.read())
+                    for item in data:
+                        instance = ContainerInstance(**item)
+                        self.instances[instance.id] = instance
+        except Exception as e:
+            print(f"Error loading instances: {e}")
+
+    async def save_instances(self):
+        """Save instances to file"""
+        try:
+            Path(INSTANCES_FILE).parent.mkdir(parents=True, exist_ok=True)
+            data = [instance.dict() for instance in self.instances.values()]
+            async with aiofiles.open(INSTANCES_FILE, 'w') as f:
+                await f.write(json.dumps(data, default=str, indent=2))
+        except Exception as e:
+            print(f"Error saving instances: {e}")
+
+    def generate_subdomain(self) -> str:
+        """Generate random subdomain"""
+        return ''.join(random.choices(string.ascii_lowercase + string.digits, k=8))
+
+    def get_available_ports(self) -> tuple:
+        """Get next available ports"""
+        used_debug_ports = {i.debug_port for i in self.instances.values()}
+        used_stream_ports = {i.stream_port for i in self.instances.values()}
+        used_http_ports = {i.http_port for i in self.instances.values()}
+
+        debug_port = BASE_DEBUG_PORT
+        while debug_port in used_debug_ports:
+            debug_port += 1
+
+        stream_port = BASE_STREAM_PORT
+        while stream_port in used_stream_ports:
+            stream_port += 1
+
+        http_port = BASE_HTTP_PORT
+        while http_port in used_http_ports:
+            http_port += 1
+
+        return debug_port, stream_port, http_port
+
+    async def create_nginx_config(self, instance: ContainerInstance):
+        """Create nginx configuration for instance"""
+        config_content = f"""
+server {{
+    listen 80;
+    server_name {instance.subdomain}.example.com;
+
+    # Debug port proxy
+    location /debug/ {{
+        proxy_pass http://127.0.0.1:{instance.debug_port}/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }}
+
+    # Stream endpoint
+    location /stream {{
+        proxy_pass http://127.0.0.1:{instance.stream_port}/;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+    }}
+
+    # HTTP proxy for general access
+    location / {{
+        proxy_pass http://127.0.0.1:{instance.http_port}/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }}
+}}
+"""
+        config_file = Path(NGINX_CONFIG_PATH) / f"{instance.subdomain}"
+        async with aiofiles.open(config_file, 'w') as f:
+            await f.write(config_content)
+
+        # Enable site
+        subprocess.run([
+            'sudo', 'ln', '-sf', 
+            str(config_file), 
+            f"/etc/nginx/sites-enabled/{instance.subdomain}"
+        ])
+        
+        # Reload nginx
+        subprocess.run(['sudo', 'systemctl', 'reload', 'nginx'])
+
+    async def start_container(self, instance: ContainerInstance):
+        """Start a container instance"""
+        container_name = instance.name
+        
+        # systemd-nspawn command
+        cmd = [
+            'sudo', 'systemd-nspawn',
+            f'--machine={container_name}',
+            f'--directory=/var/lib/machines/{CONTAINER_BASE_NAME}-base',
+            f'--bind=/tmp/pulse-{instance.id}:/tmp/pulse',
+            f'--port={instance.debug_port}:{instance.debug_port}',
+            f'--port={instance.stream_port}:{instance.stream_port}',
+            f'--port={instance.http_port}:{instance.http_port}',
+            '--setenv=DEBUG_PORT=' + str(instance.debug_port),
+            '--setenv=STREAM_PORT=' + str(instance.stream_port),
+            '--setenv=HTTP_PORT=' + str(instance.http_port),
+            '--boot'
+        ]
+
+        # Start container in background
+        process = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        
+        instance.pid = process.pid
+        instance.status = "running"
+        return process
+
+    async def update_resource_usage(self):
+        """Update CPU and memory usage for all instances"""
+        for instance in self.instances.values():
+            if instance.pid and instance.status == "running":
+                try:
+                    process = psutil.Process(instance.pid)
+                    instance.cpu_percent = process.cpu_percent()
+                    instance.memory_mb = process.memory_info().rss / 1024 / 1024
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    instance.status = "stopped"
+                    instance.pid = None
+
+manager = InstanceManager()
+
+@app.on_event("startup")
+async def startup_event():
+    """Start background task for resource monitoring"""
+    asyncio.create_task(resource_monitor())
+
+async def resource_monitor():
+    """Background task to monitor resource usage"""
+    while True:
+        await manager.update_resource_usage()
+        await manager.save_instances()
+        await asyncio.sleep(30)  # Update every 30 seconds
+
+@app.post("/instances", response_model=ContainerInstance)
+async def create_instance():
+    """Create a new container instance"""
+    instance_id = ''.join(random.choices(string.ascii_lowercase + string.digits, k=12))
+    subdomain = manager.generate_subdomain()
+    debug_port, stream_port, http_port = manager.get_available_ports()
+    
+    instance = ContainerInstance(
+        id=instance_id,
+        name=f"{CONTAINER_BASE_NAME}-{instance_id}",
+        subdomain=subdomain,
+        debug_port=debug_port,
+        stream_port=stream_port,
+        http_port=http_port,
+        created_at=datetime.now(),
+        status="creating"
+    )
+    
+    manager.instances[instance_id] = instance
+    
+    try:
+        # Create nginx config
+        await manager.create_nginx_config(instance)
+        
+        # Start container
+        await manager.start_container(instance)
+        
+        instance.status = "running"
+        await manager.save_instances()
+        
+        return instance
+        
+    except Exception as e:
+        instance.status = "failed"
+        await manager.save_instances()
+        raise HTTPException(status_code=500, detail=f"Failed to create instance: {str(e)}")
+
+@app.get("/instances", response_model=List[ContainerInstance])
+async def list_instances():
+    """List all container instances"""
+    return list(manager.instances.values())
+
+@app.get("/instances/{instance_id}", response_model=ContainerInstance)
+async def get_instance(instance_id: str):
+    """Get specific instance details"""
+    if instance_id not in manager.instances:
+        raise HTTPException(status_code=404, detail="Instance not found")
+    return manager.instances[instance_id]
+
+@app.delete("/instances/{instance_id}")
+async def delete_instance(instance_id: str):
+    """Stop and delete a container instance"""
+    if instance_id not in manager.instances:
+        raise HTTPException(status_code=404, detail="Instance not found")
+    
+    instance = manager.instances[instance_id]
+    
+    try:
+        # Stop container
+        if instance.pid:
+            subprocess.run(['sudo', 'machinectl', 'terminate', instance.name])
+        
+        # Remove nginx config
+        nginx_config = Path(NGINX_CONFIG_PATH) / instance.subdomain
+        if nginx_config.exists():
+            nginx_config.unlink()
+        
+        nginx_enabled = Path(f"/etc/nginx/sites-enabled/{instance.subdomain}")
+        if nginx_enabled.exists():
+            nginx_enabled.unlink()
+        
+        subprocess.run(['sudo', 'systemctl', 'reload', 'nginx'])
+        
+        # Remove from instances
+        del manager.instances[instance_id]
+        await manager.save_instances()
+        
+        return {"message": "Instance deleted successfully"}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete instance: {str(e)}")
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint"""
+    return {
+        "status": "healthy",
+        "instances_count": len(manager.instances),
+        "running_instances": len([i for i in manager.instances.values() if i.status == "running"])
+    }
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -1,0 +1,16 @@
+[Unit]
+Description=Container Instance Manager
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/container-manager/app
+Environment=PATH=/opt/container-manager/.venv/bin
+ExecStart=/opt/container-manager/.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target 
