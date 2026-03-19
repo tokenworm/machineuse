@@ -22,6 +22,9 @@ sudo apt install -y \
 # Install Poetry
 curl -sSL https://install.python-poetry.org | python3 -
 
+# Add Poetry to PATH
+export PATH="/root/.local/bin:$PATH"
+
 # Create directories
 sudo mkdir -p /var/lib/machines
 sudo mkdir -p /var/lib/container-manager
@@ -32,8 +35,8 @@ sudo cp -r manager/* /opt/container-manager/
 
 # Setup Poetry environment
 cd /opt/container-manager
-sudo poetry config virtualenvs.in-project true
-sudo poetry install --no-dev
+sudo -E poetry config virtualenvs.in-project true
+sudo -E poetry install --no-dev
 
 # Copy systemd service file
 sudo cp container-manager.service /etc/systemd/system/ 
