@@ -11,6 +11,7 @@ sudo apt install -y \
     python3 \
     python3-pip \
     python3-venv \
+    python3-poetry \
     debootstrap \
     pulseaudio \
     gstreamer1.0-tools \
@@ -18,12 +19,6 @@ sudo apt install -y \
     gstreamer1.0-plugins-good \
     gstreamer1.0-plugins-bad \
     gstreamer1.0-plugins-ugly
-
-# Install Poetry
-curl -sSL https://install.python-poetry.org | python3 -
-
-# Add Poetry to PATH
-export PATH="/root/.local/bin:$PATH"
 
 # Create directories
 sudo mkdir -p /var/lib/machines
@@ -35,8 +30,8 @@ sudo cp -r manager/* /opt/container-manager/
 
 # Setup Poetry environment
 cd /opt/container-manager
-sudo -E poetry config virtualenvs.in-project true
-sudo -E poetry install --no-dev
+sudo poetry config virtualenvs.in-project true
+sudo poetry install --no-dev
 
 # Copy systemd service file
 sudo cp container-manager.service /etc/systemd/system/ 
