@@ -1,6 +1,10 @@
 #!/bin/bash
 # system_setup.sh - System package installation and basic configuration
 
+# Get the directory where the script is located
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+PROJECT_ROOT="$( cd "$SCRIPT_DIR/../.." &> /dev/null && pwd )"
+
 echo "Setting up system packages and configuration..."
 
 # Install required packages
@@ -26,7 +30,7 @@ sudo mkdir -p /var/lib/container-manager
 sudo mkdir -p /opt/container-manager
 
 # Copy manager files
-sudo cp -r manager/* /opt/container-manager/
+sudo cp -r "$PROJECT_ROOT/manager"/* /opt/container-manager/
 
 # Setup Poetry environment
 cd /opt/container-manager
@@ -34,4 +38,4 @@ sudo poetry config virtualenvs.in-project true
 sudo poetry install --no-dev
 
 # Copy systemd service file
-sudo cp scripts/setup/container-manager.service /etc/systemd/system/ 
+sudo cp "$SCRIPT_DIR/container-manager.service" /etc/systemd/system/ 
