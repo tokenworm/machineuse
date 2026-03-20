@@ -3,21 +3,24 @@
 
 set -e
 
-# Get the directory where the script is located
+# Get the directory where the script is located, handling symlinks
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." &> /dev/null && pwd )"
 
 echo "Starting deployment process..."
+echo "Script directory: $SCRIPT_DIR"
+echo "Project root: $PROJECT_ROOT"
 
 # Source all setup scripts
-source "$SCRIPT_DIR/setup/system_setup.sh"
-source "$SCRIPT_DIR/setup/container_setup.sh"
-source "$SCRIPT_DIR/setup/gstreamer_setup.sh"
+source "$PROJECT_ROOT/scripts/setup/system_setup.sh"
+source "$PROJECT_ROOT/scripts/setup/container_setup.sh"
+source "$PROJECT_ROOT/scripts/setup/gstreamer_setup.sh"
 
 # Configure nginx
-source "$SCRIPT_DIR/config/nginx_setup.sh"
+source "$PROJECT_ROOT/scripts/config/nginx_setup.sh"
 
 # Setup CLI tool
-source "$SCRIPT_DIR/cli/setup_cli.sh"
+source "$PROJECT_ROOT/scripts/cli/setup_cli.sh"
 
 # Enable and start services
 sudo systemctl daemon-reload
