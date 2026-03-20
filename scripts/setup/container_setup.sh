@@ -9,13 +9,23 @@ CONTAINER_PATH="/var/lib/machines/$CONTAINER_NAME"
 # Create container directory
 sudo mkdir -p "$CONTAINER_PATH"
 
-# Bootstrap Ubuntu container
-sudo debootstrap --include=systemd,dbus,wayland-protocols,weston,chromium-browser,gstreamer1.0-tools,gstreamer1.0-plugins-base,gstreamer1.0-plugins-good,gstreamer1.0-plugins-bad,gstreamer1.0-plugins-ugly,pulseaudio,xdg-utils,ca-certificates,wget,curl jammy "$CONTAINER_PATH"
+# Bootstrap Ubuntu container with correct package names
+sudo debootstrap --include=systemd,dbus,wayland-protocols,chromium,gstreamer1.0-tools,gstreamer1.0-plugins-base,gstreamer1.0-plugins-good,gstreamer1.0-plugins-bad,gstreamer1.0-plugins-ugly,pulseaudio,xdg-utils,ca-certificates,wget,curl jammy "$CONTAINER_PATH"
 
 # Configure container
 sudo systemd-nspawn -D "$CONTAINER_PATH" /bin/bash << 'EOF'
 # Set timezone
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+
+# Add required repositories
+apt-get update
+apt-get install -y software-properties-common
+add-apt-repository -y ppa:savoury1/ffmpeg4
+add-apt-repository -y ppa:savoury1/ffmpeg5
+apt-get update
+
+# Install additional packages
+apt-get install -y weston
 
 # Create user for running browser
 useradd -m -s /bin/bash browser
