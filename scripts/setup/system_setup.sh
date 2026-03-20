@@ -7,8 +7,14 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/../.." &> /dev/null && pwd )"
 
 echo "Setting up system packages and configuration..."
 
-# Install required packages
+# Add necessary repositories
+sudo add-apt-repository -y universe
+sudo add-apt-repository -y multiverse
+
+# Update package lists
 sudo apt update
+
+# Install required packages
 sudo apt install -y \
     systemd-container \
     nginx \
@@ -22,7 +28,9 @@ sudo apt install -y \
     gstreamer1.0-plugins-base \
     gstreamer1.0-plugins-good \
     gstreamer1.0-plugins-bad \
-    gstreamer1.0-plugins-ugly
+    gstreamer1.0-plugins-ugly \
+    chromium-browser \
+    weston
 
 # Create directories
 sudo mkdir -p /var/lib/machines
