@@ -3,18 +3,21 @@
 
 set -e
 
+# Get the directory where the script is located
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+
 echo "Starting deployment process..."
 
 # Source all setup scripts
-source scripts/setup/system_setup.sh
-source scripts/setup/container_setup.sh
-source scripts/setup/gstreamer_setup.sh
+source "$SCRIPT_DIR/setup/system_setup.sh"
+source "$SCRIPT_DIR/setup/container_setup.sh"
+source "$SCRIPT_DIR/setup/gstreamer_setup.sh"
 
 # Configure nginx
-source scripts/config/nginx_setup.sh
+source "$SCRIPT_DIR/config/nginx_setup.sh"
 
 # Setup CLI tool
-source scripts/cli/setup_cli.sh
+source "$SCRIPT_DIR/cli/setup_cli.sh"
 
 # Enable and start services
 sudo systemctl daemon-reload
