@@ -13,14 +13,19 @@ echo "Project root: $PROJECT_ROOT"
 
 # Source all setup scripts
 source "$PROJECT_ROOT/scripts/setup/system_setup.sh"
+echo "System setup complete"
 source "$PROJECT_ROOT/scripts/setup/container_setup.sh"
+echo "Container setup complete"
 source "$PROJECT_ROOT/scripts/setup/gstreamer_setup.sh"
+echo "GStreamer setup complete"
 
 # Configure nginx
 source "$PROJECT_ROOT/scripts/config/nginx_setup.sh"
+echo "Nginx setup complete"
 
 # Setup CLI tool
 source "$PROJECT_ROOT/scripts/cli/setup_cli.sh"
+echo "CLI setup complete"
 
 # Enable and start services
 sudo systemctl daemon-reload
