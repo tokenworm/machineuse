@@ -5,6 +5,7 @@ set -e
 
 CONTAINER_NAME="wayland-chromium-base"
 CONTAINER_PATH="/var/lib/machines/$CONTAINER_NAME"
+IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64-root.tar.xz"
 
 # Clean up any existing container
 if [ -d "$CONTAINER_PATH" ]; then
@@ -17,9 +18,9 @@ echo "Creating container directory..."
 sudo mkdir -p "$CONTAINER_PATH"
 sudo chmod 755 "$CONTAINER_PATH"
 
-# Bootstrap Ubuntu container with minimal packages first
-echo "Starting debootstrap..."
-sudo debootstrap jammy "$CONTAINER_PATH"
+# Download and extract pre-built image
+echo "Downloading pre-built Ubuntu image..."
+curl -L "$IMAGE_URL" | sudo tar -xJ -C "$CONTAINER_PATH"
 
 # Configure container
 sudo systemd-nspawn -D "$CONTAINER_PATH" /bin/bash << 'EOF'
@@ -122,5 +123,4 @@ SERVICE_EOF
 
 systemctl enable browser-session.service
 EOF
-
 echo "Base container setup complete at $CONTAINER_PATH"
