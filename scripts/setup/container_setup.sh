@@ -6,10 +6,19 @@ set -e
 CONTAINER_NAME="wayland-chromium-base"
 CONTAINER_PATH="/var/lib/machines/$CONTAINER_NAME"
 
-# Create container directory
+# Clean up any existing container
+if [ -d "$CONTAINER_PATH" ]; then
+    echo "Cleaning up existing container..."
+    sudo rm -rf "$CONTAINER_PATH"
+fi
+
+# Create container directory with proper permissions
+echo "Creating container directory..."
 sudo mkdir -p "$CONTAINER_PATH"
+sudo chmod 755 "$CONTAINER_PATH"
 
 # Bootstrap Ubuntu container with base packages only
+echo "Starting debootstrap..."
 sudo debootstrap --include=systemd,dbus,wayland-protocols,pulseaudio,xdg-utils,ca-certificates,wget,curl,dconf-service,dconf-gsettings-backend,libdconf1 jammy "$CONTAINER_PATH"
 
 # Configure container
