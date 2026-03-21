@@ -10,7 +10,7 @@ CONTAINER_PATH="/var/lib/machines/$CONTAINER_NAME"
 sudo mkdir -p "$CONTAINER_PATH"
 
 # Bootstrap Ubuntu container with base packages only
-sudo debootstrap --include=systemd,dbus,wayland-protocols,pulseaudio,xdg-utils,ca-certificates,wget,curl jammy "$CONTAINER_PATH"
+sudo debootstrap --include=systemd,dbus,wayland-protocols,pulseaudio,xdg-utils,ca-certificates,wget,curl,dconf-service,dconf-gsettings-backend,libdconf1 jammy "$CONTAINER_PATH"
 
 # Configure container
 sudo systemd-nspawn -D "$CONTAINER_PATH" /bin/bash << 'EOF'
