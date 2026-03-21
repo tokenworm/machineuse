@@ -17,18 +17,23 @@ echo "Creating container directory..."
 sudo mkdir -p "$CONTAINER_PATH"
 sudo chmod 755 "$CONTAINER_PATH"
 
-# Bootstrap Ubuntu container with base packages only
+# Bootstrap Ubuntu container with minimal packages first
 echo "Starting debootstrap..."
-sudo debootstrap --include=systemd,dbus,wayland-protocols,pulseaudio,xdg-utils,ca-certificates,wget,curl,dconf-service,dconf-gsettings-backend,libdconf1 jammy "$CONTAINER_PATH"
+sudo debootstrap jammy "$CONTAINER_PATH"
 
 # Configure container
 sudo systemd-nspawn -D "$CONTAINER_PATH" /bin/bash << 'EOF'
 # Set timezone
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
-# Add required repositories
+# Update and install essential packages first
 apt-get update
-apt-get install -y software-properties-common
+apt-get install -y systemd dbus ca-certificates wget curl
+
+# Install additional system packages
+apt-get install -y software-properties-common wayland-protocols pulseaudio xdg-utils dconf-service dconf-gsettings-backend libdconf1
+
+# Add required repositories
 add-apt-repository -y ppa:savoury1/ffmpeg4
 add-apt-repository -y ppa:savoury1/ffmpeg5
 add-apt-repository -y ppa:chromium-team/stable
