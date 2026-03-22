@@ -5,7 +5,15 @@ set -e
 
 CONTAINER_NAME="wayland-chromium-base"
 CONTAINER_PATH="/var/lib/machines/$CONTAINER_NAME"
+LOCK_FILE="$CONTAINER_PATH/.setup_complete"
 IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64-root.tar.xz"
+
+# Check if container is already set up
+if [ -f "$LOCK_FILE" ]; then
+    echo "Container already set up at $CONTAINER_PATH"
+    echo "To force rebuild, remove the lock file: sudo rm $LOCK_FILE"
+    exit 0
+fi
 
 # Clean up any existing container
 if [ -d "$CONTAINER_PATH" ]; then
@@ -124,5 +132,10 @@ SERVICE_EOF
 
 systemctl enable browser-session.service
 EOF
+
+# Create lock file to indicate setup is complete
+echo "Creating lock file..."
+sudo touch "$LOCK_FILE"
+sudo chmod 644 "$LOCK_FILE"
 
 echo "Base container setup complete at $CONTAINER_PATH"
