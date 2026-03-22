@@ -7,6 +7,8 @@ CONTAINER_NAME="wayland-chromium-base"
 CONTAINER_PATH="/var/lib/machines/$CONTAINER_NAME"
 LOCK_FILE="$CONTAINER_PATH/.setup_complete"
 IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64-root.tar.xz"
+TEMP_DIR="/tmp/container-setup"
+DOWNLOAD_FILE="$TEMP_DIR/ubuntu-image.tar.xz"
 
 # Check if container is already set up
 if [ -f "$LOCK_FILE" ]; then
@@ -26,9 +28,46 @@ echo "Creating container directory..."
 sudo mkdir -p "$CONTAINER_PATH"
 sudo chmod 755 "$CONTAINER_PATH"
 
-# Download and extract pre-built image
-echo "Downloading pre-built Ubuntu image..."
-curl -L "$IMAGE_URL" | sudo tar -xJ -C "$CONTAINER_PATH"
+# Create temporary directory for downloads
+mkdir -p "$TEMP_DIR"
+
+# Install aria2 if not present
+if ! command -v aria2c &> /dev/null; then
+    echo "Installing aria2 for multipart downloads..."
+    if command -v apt-get &> /dev/null; then
+        sudo apt-get update && sudo apt-get install -y aria2
+    elif command -v brew &> /dev/null; then
+        brew install aria2
+    else
+        echo "Error: Could not install aria2. Please install it manually."
+        exit 1
+    fi
+fi
+
+# Download image using aria2 with multiple connections
+echo "Downloading pre-built Ubuntu image using multipart download..."
+aria2c \
+    --max-connection-per-server=16 \
+    --split=16 \
+    --min-split-size=1M \
+    --dir="$TEMP_DIR" \
+    --out="$(basename "$DOWNLOAD_FILE")" \
+    --allow-overwrite=true \
+    --auto-file-renaming=false \
+    "$IMAGE_URL"
+
+# Verify download
+if [ ! -f "$DOWNLOAD_FILE" ]; then
+    echo "Error: Download failed"
+    exit 1
+fi
+
+# Extract the downloaded image
+echo "Extracting downloaded image..."
+sudo tar -xf "$DOWNLOAD_FILE" -C "$CONTAINER_PATH"
+
+# Clean up temporary files
+rm -rf "$TEMP_DIR"
 
 # Configure container
 echo "Configuring container..."
