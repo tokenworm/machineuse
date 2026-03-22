@@ -23,7 +23,8 @@ echo "Downloading pre-built Ubuntu image..."
 curl -L "$IMAGE_URL" | sudo tar -xJ -C "$CONTAINER_PATH"
 
 # Configure container
-sudo systemd-nspawn -D "$CONTAINER_PATH" /bin/bash << 'EOF'
+echo "Configuring container..."
+sudo systemd-nspawn -D "$CONTAINER_PATH" --boot --pipe /bin/bash << 'EOF'
 # Set timezone
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
@@ -123,4 +124,5 @@ SERVICE_EOF
 
 systemctl enable browser-session.service
 EOF
+
 echo "Base container setup complete at $CONTAINER_PATH"
