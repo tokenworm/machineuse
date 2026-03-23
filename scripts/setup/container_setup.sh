@@ -20,16 +20,40 @@ cleanup_container() {
         sudo systemctl stop systemd-nspawn@$CONTAINER_NAME
     fi
     
-    # Unmount any bind mounts
-    if mount | grep -q "$CONTAINER_PATH"; then
-        echo "Unmounting bind mounts..."
-        sudo umount -R "$CONTAINER_PATH" 2>/dev/null || true
+    # Kill any processes using the container directory
+    echo "Checking for processes using container directory..."
+    if lsof "$CONTAINER_PATH" 2>/dev/null; then
+        echo "Terminating processes using container directory..."
+        sudo lsof -t "$CONTAINER_PATH" | xargs -r sudo kill -9
     fi
     
-    # Remove the container directory
+    # Force unmount any bind mounts
+    if mount | grep -q "$CONTAINER_PATH"; then
+        echo "Force unmounting bind mounts..."
+        sudo umount -f -R "$CONTAINER_PATH" 2>/dev/null || true
+        # Try lazy unmount if force unmount fails
+        sudo umount -l -R "$CONTAINER_PATH" 2>/dev/null || true
+    fi
+    
+    # Wait a moment for unmounts to complete
+    sleep 2
+    
+    # Check if directory is still busy
     if [ -d "$CONTAINER_PATH" ]; then
+        if mountpoint -q "$CONTAINER_PATH"; then
+            echo "Directory is still mounted, attempting final force unmount..."
+            sudo umount -f "$CONTAINER_PATH" 2>/dev/null || true
+        fi
+        
+        # Try to remove the directory
         echo "Removing container directory..."
-        sudo rm -rf "$CONTAINER_PATH"
+        sudo rm -rf "$CONTAINER_PATH" || {
+            echo "Failed to remove directory. Please run these commands manually:"
+            echo "sudo systemctl stop systemd-nspawn@$CONTAINER_NAME"
+            echo "sudo umount -f -R $CONTAINER_PATH"
+            echo "sudo rm -rf $CONTAINER_PATH"
+            exit 1
+        }
     fi
 }
 
