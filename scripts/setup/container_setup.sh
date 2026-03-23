@@ -10,6 +10,29 @@ IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-a
 TEMP_DIR="/tmp/container-setup"
 DOWNLOAD_FILE="$TEMP_DIR/ubuntu-image.tar.xz"
 
+# Function to cleanup container
+cleanup_container() {
+    echo "Cleaning up container..."
+    
+    # Stop any running systemd-nspawn instances
+    if systemctl is-active --quiet systemd-nspawn@$CONTAINER_NAME; then
+        echo "Stopping running container..."
+        sudo systemctl stop systemd-nspawn@$CONTAINER_NAME
+    fi
+    
+    # Unmount any bind mounts
+    if mount | grep -q "$CONTAINER_PATH"; then
+        echo "Unmounting bind mounts..."
+        sudo umount -R "$CONTAINER_PATH" 2>/dev/null || true
+    fi
+    
+    # Remove the container directory
+    if [ -d "$CONTAINER_PATH" ]; then
+        echo "Removing container directory..."
+        sudo rm -rf "$CONTAINER_PATH"
+    fi
+}
+
 # Check if container is already set up
 if [ -f "$LOCK_FILE" ]; then
     echo "Container already set up at $CONTAINER_PATH"
@@ -18,10 +41,7 @@ if [ -f "$LOCK_FILE" ]; then
 fi
 
 # Clean up any existing container
-if [ -d "$CONTAINER_PATH" ]; then
-    echo "Cleaning up existing container..."
-    sudo rm -rf "$CONTAINER_PATH"
-fi
+cleanup_container
 
 # Create container directory with proper permissions
 echo "Creating container directory..."
