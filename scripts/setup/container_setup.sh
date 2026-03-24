@@ -1,10 +1,12 @@
 #!/bin/bash
 # setup-container.sh - Sets up base container for Wayland/Chromium
+# This script creates a base container that will be used as a template
+# for multiple container instances managed by the container manager.
 
 set -e
 
-CONTAINER_NAME="wayland-chromium-base"
-CONTAINER_PATH="/var/lib/machines/$CONTAINER_NAME"
+CONTAINER_BASE_NAME="wayland-chromium"
+CONTAINER_PATH="/var/lib/machines/${CONTAINER_BASE_NAME}-base"
 LOCK_FILE="$CONTAINER_PATH/.setup_complete"
 IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64-root.tar.xz"
 TEMP_DIR="/tmp/container-setup"
@@ -15,17 +17,17 @@ stop_nspawn_container() {
     echo "Stopping systemd-nspawn container..."
     
     # Stop the container if it's running
-    if machinectl list | grep -q "$CONTAINER_NAME"; then
+    if machinectl list | grep -q "${CONTAINER_BASE_NAME}-base"; then
         echo "Container is running, stopping it..."
-        sudo machinectl terminate "$CONTAINER_NAME" || true
-        sudo machinectl poweroff "$CONTAINER_NAME" || true
+        sudo machinectl terminate "${CONTAINER_BASE_NAME}-base" || true
+        sudo machinectl poweroff "${CONTAINER_BASE_NAME}-base" || true
         sleep 2
     fi
     
     # Kill any remaining processes
-    if pgrep -f "systemd-nspawn.*$CONTAINER_NAME" > /dev/null; then
+    if pgrep -f "systemd-nspawn.*${CONTAINER_BASE_NAME}-base" > /dev/null; then
         echo "Killing remaining systemd-nspawn processes..."
-        sudo pkill -f "systemd-nspawn.*$CONTAINER_NAME" || true
+        sudo pkill -f "systemd-nspawn.*${CONTAINER_BASE_NAME}-base" || true
         sleep 1
     fi
     
@@ -73,8 +75,8 @@ cleanup_container() {
         echo "Removing container directory..."
         sudo rm -rf "$CONTAINER_PATH" || {
             echo "Failed to remove directory. Please run these commands manually:"
-            echo "sudo machinectl terminate $CONTAINER_NAME"
-            echo "sudo machinectl poweroff $CONTAINER_NAME"
+            echo "sudo machinectl terminate ${CONTAINER_BASE_NAME}-base"
+            echo "sudo machinectl poweroff ${CONTAINER_BASE_NAME}-base"
             echo "sudo umount -f -R $CONTAINER_PATH"
             echo "sudo rm -rf $CONTAINER_PATH"
             exit 1
@@ -84,7 +86,8 @@ cleanup_container() {
 
 # Check if container is already set up
 if [ -f "$LOCK_FILE" ]; then
-    echo "Container already set up at $CONTAINER_PATH"
+    echo "Base container already set up at $CONTAINER_PATH"
+    echo "This base container will be used as a template for multiple instances."
     echo "To force rebuild, remove the lock file: sudo rm $LOCK_FILE"
     exit 0
 fi
@@ -93,7 +96,7 @@ fi
 cleanup_container
 
 # Create container directory with proper permissions
-echo "Creating container directory..."
+echo "Creating base container directory..."
 sudo mkdir -p "$CONTAINER_PATH"
 sudo chmod 755 "$CONTAINER_PATH"
 
