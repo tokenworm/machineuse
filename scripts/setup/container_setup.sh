@@ -10,15 +10,39 @@ IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-a
 TEMP_DIR="/tmp/container-setup"
 DOWNLOAD_FILE="$TEMP_DIR/ubuntu-image.tar.xz"
 
+# Function to stop and cleanup systemd-nspawn container
+stop_nspawn_container() {
+    echo "Stopping systemd-nspawn container..."
+    
+    # Stop the container if it's running
+    if machinectl list | grep -q "$CONTAINER_NAME"; then
+        echo "Container is running, stopping it..."
+        sudo machinectl terminate "$CONTAINER_NAME" || true
+        sudo machinectl poweroff "$CONTAINER_NAME" || true
+        sleep 2
+    fi
+    
+    # Kill any remaining processes
+    if pgrep -f "systemd-nspawn.*$CONTAINER_NAME" > /dev/null; then
+        echo "Killing remaining systemd-nspawn processes..."
+        sudo pkill -f "systemd-nspawn.*$CONTAINER_NAME" || true
+        sleep 1
+    fi
+    
+    # Force unmount any remaining mounts
+    if mount | grep -q "$CONTAINER_PATH"; then
+        echo "Unmounting remaining mounts..."
+        sudo umount -f -R "$CONTAINER_PATH" 2>/dev/null || true
+        sudo umount -l -R "$CONTAINER_PATH" 2>/dev/null || true
+    fi
+}
+
 # Function to cleanup container
 cleanup_container() {
     echo "Cleaning up container..."
     
-    # Stop any running systemd-nspawn instances
-    if systemctl is-active --quiet systemd-nspawn@$CONTAINER_NAME; then
-        echo "Stopping running container..."
-        sudo systemctl stop systemd-nspawn@$CONTAINER_NAME
-    fi
+    # Stop systemd-nspawn container first
+    stop_nspawn_container
     
     # Kill any processes using the container directory
     echo "Checking for processes using container directory..."
@@ -49,7 +73,8 @@ cleanup_container() {
         echo "Removing container directory..."
         sudo rm -rf "$CONTAINER_PATH" || {
             echo "Failed to remove directory. Please run these commands manually:"
-            echo "sudo systemctl stop systemd-nspawn@$CONTAINER_NAME"
+            echo "sudo machinectl terminate $CONTAINER_NAME"
+            echo "sudo machinectl poweroff $CONTAINER_NAME"
             echo "sudo umount -f -R $CONTAINER_PATH"
             echo "sudo rm -rf $CONTAINER_PATH"
             exit 1
