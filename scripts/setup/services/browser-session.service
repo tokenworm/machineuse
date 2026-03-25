@@ -1,0 +1,16 @@
+[Unit]
+Description=Browser Session
+After=network.target
+
+[Service]
+Type=forking
+User=browser
+Group=browser
+Environment=DEBUG_PORT=9222
+Environment=STREAM_PORT=5000
+ExecStart=/usr/local/bin/start-session.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target 

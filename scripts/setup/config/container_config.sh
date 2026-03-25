@@ -1,0 +1,111 @@
+#!/bin/bash
+set -x  # Enable command echoing
+
+# Set timezone
+echo "[1/8] Setting timezone..."
+ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+
+# Update and install essential packages first
+echo "[2/8] Updating package lists and installing essential packages..."
+apt-get update
+apt-get install -y systemd dbus ca-certificates wget curl
+
+# Install additional system packages
+echo "[3/8] Installing system packages..."
+apt-get install -y software-properties-common wayland-protocols pulseaudio xdg-utils dconf-service dconf-gsettings-backend libdconf1
+
+# Add required repositories
+echo "[4/8] Adding required repositories..."
+add-apt-repository -y ppa:savoury1/ffmpeg4
+add-apt-repository -y ppa:savoury1/ffmpeg5
+add-apt-repository -y ppa:chromium-team/stable
+apt-get update
+
+# Install additional packages
+echo "[5/8] Installing browser and media packages..."
+apt-get install -y weston chromium-browser gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
+
+# Create user for running browser
+echo "[6/8] Setting up browser user..."
+useradd -m -s /bin/bash browser
+usermod -aG audio,video browser
+
+# Configure PulseAudio for container
+echo "[7/8] Configuring PulseAudio..."
+mkdir -p /home/browser/.config/pulse
+cat > /home/browser/.config/pulse/client.conf << 'PULSE_EOF'
+default-server = unix:/tmp/pulse-socket
+autospawn = no
+PULSE_EOF
+
+# Create startup script
+echo "[8/8] Creating startup scripts and services..."
+cat > /usr/local/bin/start-session.sh << 'SCRIPT_EOF'
+#!/bin/bash
+export XDG_RUNTIME_DIR="/tmp/runtime-browser"
+export WAYLAND_DISPLAY="wayland-0" 
+export PULSE_RUNTIME_PATH="/tmp/pulse"
+
+mkdir -p $XDG_RUNTIME_DIR
+chmod 700 $XDG_RUNTIME_DIR
+
+# Start Weston compositor
+weston --backend=headless-backend.so --width=1920 --height=1080 &
+WESTON_PID=$!
+
+sleep 2
+
+# Start Chromium with remote debugging
+chromium-browser \
+  --no-sandbox \
+  --disable-dev-shm-usage \
+  --disable-gpu \
+  --remote-debugging-address=0.0.0.0 \
+  --remote-debugging-port=${DEBUG_PORT:-9222} \
+  --enable-features=UseOzonePlatform \
+  --ozone-platform=wayland \
+  --disable-features=VizDisplayCompositor \
+  "about:blank" &
+
+CHROMIUM_PID=$!
+
+# Start GStreamer pipeline for streaming
+gst-launch-1.0 \
+  waylandsrc display-name="wayland-0" ! \
+  video/x-raw,width=1920,height=1080,framerate=30/1 ! \
+  x264enc tune=zerolatency bitrate=2000 speed-preset=ultrafast ! \
+  rtph264pay ! \
+  udpsink host=0.0.0.0 port=${STREAM_PORT:-5000} &
+
+GSTREAMER_PID=$!
+
+# Wait for processes
+wait $WESTON_PID $CHROMIUM_PID $GSTREAMER_PID
+SCRIPT_EOF
+
+chmod +x /usr/local/bin/start-session.sh
+chown browser:browser /usr/local/bin/start-session.sh
+
+# Create systemd service
+cat > /etc/systemd/system/browser-session.service << 'SERVICE_EOF'
+[Unit]
+Description=Browser Session
+After=network.target
+
+[Service]
+Type=forking
+User=browser
+Group=browser
+Environment=DEBUG_PORT=9222
+Environment=STREAM_PORT=5000
+ExecStart=/usr/local/bin/start-session.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+SERVICE_EOF
+
+systemctl enable browser-session.service
+
+echo "Container configuration completed successfully!" 
