@@ -143,31 +143,47 @@ rm -rf "$TEMP_DIR"
 
 # Configure container
 echo "Configuring container..."
-sudo systemd-nspawn -D "$CONTAINER_PATH" --boot --pipe /bin/bash << 'EOF'
+echo "Starting container configuration - this may take several minutes..."
+echo "Progress will be shown below:"
+echo "----------------------------------------"
+
+# Create a temporary script file for the container configuration
+TEMP_SCRIPT="/tmp/container_config.sh"
+cat > "$TEMP_SCRIPT" << 'EOF'
+#!/bin/bash
+set -x  # Enable command echoing
+
 # Set timezone
+echo "[1/8] Setting timezone..."
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
 # Update and install essential packages first
+echo "[2/8] Updating package lists and installing essential packages..."
 apt-get update
 apt-get install -y systemd dbus ca-certificates wget curl
 
 # Install additional system packages
+echo "[3/8] Installing system packages..."
 apt-get install -y software-properties-common wayland-protocols pulseaudio xdg-utils dconf-service dconf-gsettings-backend libdconf1
 
 # Add required repositories
+echo "[4/8] Adding required repositories..."
 add-apt-repository -y ppa:savoury1/ffmpeg4
 add-apt-repository -y ppa:savoury1/ffmpeg5
 add-apt-repository -y ppa:chromium-team/stable
 apt-get update
 
 # Install additional packages
+echo "[5/8] Installing browser and media packages..."
 apt-get install -y weston chromium-browser gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
 
 # Create user for running browser
+echo "[6/8] Setting up browser user..."
 useradd -m -s /bin/bash browser
 usermod -aG audio,video browser
 
 # Configure PulseAudio for container
+echo "[7/8] Configuring PulseAudio..."
 mkdir -p /home/browser/.config/pulse
 cat > /home/browser/.config/pulse/client.conf << 'PULSE_EOF'
 default-server = unix:/tmp/pulse-socket
@@ -175,6 +191,7 @@ autospawn = no
 PULSE_EOF
 
 # Create startup script
+echo "[8/8] Creating startup scripts and services..."
 cat > /usr/local/bin/start-session.sh << 'SCRIPT_EOF'
 #!/bin/bash
 export XDG_RUNTIME_DIR="/tmp/runtime-browser"
@@ -242,7 +259,21 @@ WantedBy=multi-user.target
 SERVICE_EOF
 
 systemctl enable browser-session.service
+
+echo "Container configuration completed successfully!"
 EOF
+
+# Make the script executable
+sudo chmod +x "$TEMP_SCRIPT"
+
+# Run the configuration script in the container with proper output handling
+sudo systemd-nspawn -D "$CONTAINER_PATH" --boot --bind="$TEMP_SCRIPT:/container_config.sh" /bin/bash -c "/container_config.sh 2>&1 | tee /tmp/container_setup.log"
+
+# Clean up the temporary script
+sudo rm -f "$TEMP_SCRIPT"
+
+echo "----------------------------------------"
+echo "Container configuration finished!"
 
 # Create lock file to indicate setup is complete
 echo "Creating lock file..."
