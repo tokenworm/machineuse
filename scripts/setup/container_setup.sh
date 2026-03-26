@@ -12,7 +12,7 @@ source "${SCRIPT_DIR}/functions/cleanup.sh"
 CONTAINER_BASE_NAME="wayland-chromium"
 CONTAINER_PATH="/var/lib/machines/${CONTAINER_BASE_NAME}-base"
 LOCK_FILE="$CONTAINER_PATH/.setup_complete"
-IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-arm64-root.tar.xz"
+IMAGE_URL="https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64-root.tar.xz"
 TEMP_DIR="/tmp/container-setup"
 DOWNLOAD_FILE="$TEMP_DIR/ubuntu-image.tar.xz"
 
