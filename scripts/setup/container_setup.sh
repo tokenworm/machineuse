@@ -89,7 +89,14 @@ sudo chmod +x "$CONTAINER_PATH/container_config.sh"
 sudo chmod +x "$CONTAINER_PATH/usr/local/bin/start-session.sh"
 
 # Run the configuration script in the container
-sudo systemd-nspawn -D "$CONTAINER_PATH" --boot --bind="${SCRIPT_DIR}/config/container_config.sh:/container_config.sh" /bin/bash -c "/container_config.sh 2>&1 | tee /tmp/container_setup.log"
+sudo systemd-nspawn -D "$CONTAINER_PATH" --boot --bind="${SCRIPT_DIR}/config/container_config.sh:/container_config.sh" /bin/bash -c "
+    # Disable snapd
+    systemctl mask snapd.service
+    systemctl mask snapd.socket
+    systemctl mask snapd.seeded.service
+    # Run the container configuration
+    /container_config.sh 2>&1 | tee /tmp/container_setup.log
+"
 
 echo "----------------------------------------"
 echo "Container configuration finished!"
