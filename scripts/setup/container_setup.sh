@@ -94,20 +94,20 @@ sudo mkdir -p "$CONTAINER_PATH/etc/systemd/system/snapd.service.d"
 sudo mkdir -p "$CONTAINER_PATH/etc/systemd/system/snapd.socket.d"
 sudo mkdir -p "$CONTAINER_PATH/etc/systemd/system/snapd.seeded.service.d"
 
-echo "[Unit]
+echo "[Install]
 Mask=true" | sudo tee "$CONTAINER_PATH/etc/systemd/system/snapd.service.d/override.conf"
 
-echo "[Unit]
+echo "[Install]
 Mask=true" | sudo tee "$CONTAINER_PATH/etc/systemd/system/snapd.socket.d/override.conf"
 
-echo "[Unit]
+echo "[Install]
 Mask=true" | sudo tee "$CONTAINER_PATH/etc/systemd/system/snapd.seeded.service.d/override.conf"
 
 echo "Running the configuration script in the container..."
 
 # Run the configuration script in the container
 sudo systemd-nspawn -D "$CONTAINER_PATH" \
-    --boot \
+    --chdir=/ \
     --bind="${SCRIPT_DIR}/config/container_config.sh:/container_config.sh" \
     --setenv=SYSTEMD_NSPAWN_UNIFIED_HIERARCHY=1 \
     --setenv=SYSTEMD_NSPAWN_USE_CGNS=0 \
