@@ -88,20 +88,30 @@ sudo cp "${SCRIPT_DIR}/services/browser-session.service" "$CONTAINER_PATH/etc/sy
 sudo chmod +x "$CONTAINER_PATH/container_config.sh"
 sudo chmod +x "$CONTAINER_PATH/usr/local/bin/start-session.sh"
 
+# Disable snapd services before boot
+echo "Disabling snapd services..."
+sudo mkdir -p "$CONTAINER_PATH/etc/systemd/system/snapd.service.d"
+sudo mkdir -p "$CONTAINER_PATH/etc/systemd/system/snapd.socket.d"
+sudo mkdir -p "$CONTAINER_PATH/etc/systemd/system/snapd.seeded.service.d"
+
+echo "[Unit]
+Mask=true" | sudo tee "$CONTAINER_PATH/etc/systemd/system/snapd.service.d/override.conf"
+
+echo "[Unit]
+Mask=true" | sudo tee "$CONTAINER_PATH/etc/systemd/system/snapd.socket.d/override.conf"
+
+echo "[Unit]
+Mask=true" | sudo tee "$CONTAINER_PATH/etc/systemd/system/snapd.seeded.service.d/override.conf"
+
+echo "Running the configuration script in the container..."
+
 # Run the configuration script in the container
 sudo systemd-nspawn -D "$CONTAINER_PATH" \
     --boot \
     --bind="${SCRIPT_DIR}/config/container_config.sh:/container_config.sh" \
     --setenv=SYSTEMD_NSPAWN_UNIFIED_HIERARCHY=1 \
     --setenv=SYSTEMD_NSPAWN_USE_CGNS=0 \
-    /bin/bash -c "
-    # Disable snapd
-    systemctl mask snapd.service
-    systemctl mask snapd.socket
-    systemctl mask snapd.seeded.service
-    # Run the container configuration
-    /container_config.sh 2>&1 | tee /tmp/container_setup.log
-"
+    /bin/bash -c "/container_config.sh 2>&1 | tee /tmp/container_setup.log"
 
 echo "----------------------------------------"
 echo "Container configuration finished!"
