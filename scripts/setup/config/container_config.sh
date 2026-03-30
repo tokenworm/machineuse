@@ -5,33 +5,40 @@ set -x  # Enable command echoing
 echo "[1/8] Setting timezone..."
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
+# Configure DNS
+echo "[2/8] Configuring DNS..."
+cat > /etc/resolv.conf << 'DNS_EOF'
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+DNS_EOF
+
 # Update and install essential packages first
-echo "[2/8] Updating package lists and installing essential packages..."
+echo "[3/8] Updating package lists and installing essential packages..."
 apt-get update
 apt-get install -y systemd dbus ca-certificates wget curl
 
 # Install additional system packages
-echo "[3/8] Installing system packages..."
+echo "[4/8] Installing system packages..."
 apt-get install -y software-properties-common wayland-protocols pulseaudio xdg-utils dconf-service dconf-gsettings-backend libdconf1
 
 # Add required repositories
-echo "[4/8] Adding required repositories..."
+echo "[5/8] Adding required repositories..."
 add-apt-repository -y ppa:savoury1/ffmpeg4
 add-apt-repository -y ppa:savoury1/ffmpeg5
 add-apt-repository -y ppa:chromium-team/stable
 apt-get update
 
 # Install additional packages
-echo "[5/8] Installing browser and media packages..."
+echo "[6/8] Installing browser and media packages..."
 apt-get install -y weston chromium-browser gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
 
 # Create user for running browser
-echo "[6/8] Setting up browser user..."
+echo "[7/8] Setting up browser user..."
 useradd -m -s /bin/bash browser
 usermod -aG audio,video browser
 
 # Configure PulseAudio for container
-echo "[7/8] Configuring PulseAudio..."
+echo "[8/8] Configuring PulseAudio..."
 mkdir -p /home/browser/.config/pulse
 cat > /home/browser/.config/pulse/client.conf << 'PULSE_EOF'
 default-server = unix:/tmp/pulse-socket
@@ -39,7 +46,7 @@ autospawn = no
 PULSE_EOF
 
 # Create startup script
-echo "[8/8] Creating startup scripts and services..."
+echo "[9/8] Creating startup scripts and services..."
 cat > /usr/local/bin/start-session.sh << 'SCRIPT_EOF'
 #!/bin/bash
 export XDG_RUNTIME_DIR="/tmp/runtime-browser"
