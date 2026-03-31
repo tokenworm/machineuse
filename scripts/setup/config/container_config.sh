@@ -9,7 +9,8 @@ systemctl start systemd-resolved
 # Wait for network to be ready
 echo "Waiting for network to be ready..."
 for i in {1..30}; do
-    if ping -c 1 archive.ubuntu.com &>/dev/null; then
+    # Try to ping using any available interface
+    if ping -c 1 -I $(ip -o -4 route show to default | awk '{print $5}' | head -n1) archive.ubuntu.com &>/dev/null; then
         break
     fi
     sleep 1

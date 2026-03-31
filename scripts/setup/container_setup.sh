@@ -107,6 +107,21 @@ echo "Running the configuration script in the container..."
 
 # Configure network settings in the container
 echo "Configuring network settings..."
+
+# Setup network bridge
+echo "Setting up network bridge..."
+if ! ip link show virbr0 &>/dev/null; then
+    echo "Creating network bridge..."
+    sudo ip link add virbr0 type bridge
+    sudo ip link set virbr0 up
+    sudo ip addr add 192.168.122.1/24 dev virbr0
+fi
+
+# Ensure bridge is up and has an IP
+if ! ip addr show virbr0 | grep -q "inet "; then
+    sudo ip addr add 192.168.122.1/24 dev virbr0
+fi
+
 sudo mkdir -p "$CONTAINER_PATH/etc/systemd/network"
 cat > "$CONTAINER_PATH/etc/systemd/network/20-container.network" << 'NETWORK_EOF'
 [Match]
