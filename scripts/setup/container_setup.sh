@@ -105,12 +105,27 @@ Mask=true" | sudo tee "$CONTAINER_PATH/etc/systemd/system/snapd.seeded.service.d
 
 echo "Running the configuration script in the container..."
 
+# Configure network settings in the container
+echo "Configuring network settings..."
+sudo mkdir -p "$CONTAINER_PATH/etc/systemd/network"
+cat > "$CONTAINER_PATH/etc/systemd/network/20-container.network" << 'NETWORK_EOF'
+[Match]
+Name=host0
+
+[Network]
+DHCP=yes
+DNS=8.8.8.8
+DNS=8.8.4.4
+NETWORK_EOF
+
 # Run the configuration script in the container
 sudo systemd-nspawn -D "$CONTAINER_PATH" \
     --chdir=/ \
     --bind="${SCRIPT_DIR}/config/container_config.sh:/container_config.sh" \
     --setenv=SYSTEMD_NSPAWN_UNIFIED_HIERARCHY=1 \
     --setenv=SYSTEMD_NSPAWN_USE_CGNS=0 \
+    --network-veth \
+    --network-bridge=virbr0 \
     /bin/bash -c "/container_config.sh 2>&1 | tee /tmp/container_setup.log"
 
 echo "----------------------------------------"
