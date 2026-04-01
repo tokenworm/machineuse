@@ -122,6 +122,15 @@ if ! ip addr show virbr0 | grep -q "inet "; then
     sudo ip addr add 192.168.122.1/24 dev virbr0
 fi
 
+# Ensure container filesystem is properly initialized
+echo "Initializing container filesystem..."
+sudo mkdir -p "$CONTAINER_PATH/etc"
+sudo mkdir -p "$CONTAINER_PATH/usr/local/bin"
+sudo mkdir -p "$CONTAINER_PATH/var/lib"
+sudo chmod 755 "$CONTAINER_PATH/etc"
+sudo chmod 755 "$CONTAINER_PATH/usr/local/bin"
+sudo chmod 755 "$CONTAINER_PATH/var/lib"
+
 sudo mkdir -p "$CONTAINER_PATH/etc/systemd/network"
 cat > "$CONTAINER_PATH/etc/systemd/network/20-container.network" << 'NETWORK_EOF'
 [Match]

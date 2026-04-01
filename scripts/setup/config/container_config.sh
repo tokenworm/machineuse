@@ -22,6 +22,17 @@ ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
 # Configure DNS
 echo "[3/9] Configuring DNS..."
+# Ensure /etc exists and is writable
+if [ ! -d /etc ]; then
+    mkdir -p /etc
+fi
+
+# Create resolv.conf if it doesn't exist
+if [ ! -f /etc/resolv.conf ]; then
+    touch /etc/resolv.conf
+fi
+
+# Write DNS configuration
 cat > /etc/resolv.conf << 'DNS_EOF'
 nameserver 8.8.8.8
 nameserver 8.8.4.4
