@@ -122,6 +122,10 @@ if ! ip addr show virbr0 | grep -q "inet "; then
     sudo ip addr add 192.168.122.1/24 dev virbr0
 fi
 
+# Enable IP forwarding
+echo "Enabling IP forwarding..."
+echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward
+
 # Ensure container filesystem is properly initialized
 echo "Initializing container filesystem..."
 sudo mkdir -p "$CONTAINER_PATH/etc"
@@ -131,6 +135,8 @@ sudo chmod 755 "$CONTAINER_PATH/etc"
 sudo chmod 755 "$CONTAINER_PATH/usr/local/bin"
 sudo chmod 755 "$CONTAINER_PATH/var/lib"
 
+# Configure container network
+echo "Configuring container network..."
 sudo mkdir -p "$CONTAINER_PATH/etc/systemd/network"
 cat > "$CONTAINER_PATH/etc/systemd/network/20-container.network" << 'NETWORK_EOF'
 [Match]
@@ -140,6 +146,9 @@ Name=host0
 DHCP=yes
 DNS=8.8.8.8
 DNS=8.8.4.4
+
+[DHCP]
+UseDNS=yes
 NETWORK_EOF
 
 # Run the configuration script in the container
@@ -150,6 +159,7 @@ sudo systemd-nspawn -D "$CONTAINER_PATH" \
     --setenv=SYSTEMD_NSPAWN_USE_CGNS=0 \
     --network-veth \
     --network-bridge=virbr0 \
+    --capability=CAP_NET_ADMIN \
     /bin/bash -c "/container_config.sh 2>&1 | tee /tmp/container_setup.log"
 
 echo "----------------------------------------"

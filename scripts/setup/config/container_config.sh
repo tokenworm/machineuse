@@ -9,10 +9,15 @@ systemctl start systemd-resolved
 # Wait for network to be ready
 echo "Waiting for network to be ready..."
 for i in {1..30}; do
-    # Try to ping using any available interface
-    if ping -c 1 -I $(ip -o -4 route show to default | awk '{print $5}' | head -n1) archive.ubuntu.com &>/dev/null; then
-        break
+    # First check if we have any network interfaces
+    if ip link show | grep -q "state UP"; then
+        # Try to ping using the first available interface
+        if ping -c 1 archive.ubuntu.com &>/dev/null; then
+            echo "Network is ready"
+            break
+        fi
     fi
+    echo "Waiting for network... ($i/30)"
     sleep 1
 done
 
