@@ -35,6 +35,7 @@ fi
 # Create resolv.conf if it doesn't exist
 if [ ! -f /etc/resolv.conf ]; then
     touch /etc/resolv.conf
+    chmod 644 /etc/resolv.conf
 fi
 
 # Write DNS configuration
@@ -42,6 +43,12 @@ cat > /etc/resolv.conf << 'DNS_EOF'
 nameserver 8.8.8.8
 nameserver 8.8.4.4
 DNS_EOF
+
+# Ensure DNS is working
+echo "Testing DNS resolution..."
+if ! ping -c 1 archive.ubuntu.com &>/dev/null; then
+    echo "Warning: DNS resolution test failed. Continuing anyway..."
+fi
 
 # Update and install essential packages first
 echo "[4/9] Updating package lists and installing essential packages..."
