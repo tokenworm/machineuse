@@ -122,6 +122,13 @@ if ! ip addr show virbr0 | grep -q "inet "; then
     sudo ip addr add 192.168.122.1/24 dev virbr0
 fi
 
+# Force bridge to be up and ensure it's properly configured
+sudo ip link set virbr0 up
+sudo ip link set dev virbr0 state up
+sudo sysctl -w net.ipv4.ip_forward=1
+sudo sysctl -w net.bridge.bridge-nf-call-iptables=1
+sudo sysctl -w net.bridge.bridge-nf-call-ip6tables=1
+
 # Enable IP forwarding
 echo "Enabling IP forwarding..."
 echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward
@@ -167,8 +174,8 @@ sudo systemd-nspawn -D "$CONTAINER_PATH" \
     --network-veth \
     --network-bridge=virbr0 \
     --capability=CAP_NET_ADMIN,CAP_NET_BIND_SERVICE \
-    --private-network \
     --resolv-conf=copy-host \
+    --bind=/etc/resolv.conf:/etc/resolv.conf \
     /bin/bash -c "/container_config.sh 2>&1 | tee /tmp/container_setup.log"
 
 echo "----------------------------------------"
