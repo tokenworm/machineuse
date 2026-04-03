@@ -167,7 +167,7 @@ sudo systemd-nspawn -D "$CONTAINER_PATH" \
     --network-veth \
     --network-bridge=virbr0 \
     --capability=CAP_NET_ADMIN,CAP_NET_BIND_SERVICE \
-    --private-network=false \
+    --private-network \
     --resolv-conf=copy-host \
     /bin/bash -c "/container_config.sh 2>&1 | tee /tmp/container_setup.log"
 
