@@ -108,61 +108,36 @@ echo "Running the configuration script in the container..."
 # Configure network settings in the container
 echo "Configuring network settings..."
 
-# Setup network bridge
-echo "Setting up network bridge..."
-if ! ip link show virbr0 &>/dev/null; then
-    echo "Creating network bridge..."
-    sudo ip link add virbr0 type bridge
-    sudo ip link set virbr0 up
-    sudo ip addr add 192.168.122.1/24 dev virbr0
-fi
+# Setup network namespace and veth pair
+echo "Setting up network namespace and veth pair..."
+sudo ip netns add container-ns || true
 
-# Ensure bridge is up and has an IP
-if ! ip addr show virbr0 | grep -q "inet "; then
-    sudo ip addr add 192.168.122.1/24 dev virbr0
+# Create veth pair if it doesn't exist
+if ! ip link show veth0 &>/dev/null; then
+    sudo ip link add veth0 type veth peer name veth1
+    sudo ip link set veth0 up
+    sudo ip link set veth1 netns container-ns
+    sudo ip netns exec container-ns ip link set veth1 up
+    sudo ip netns exec container-ns ip addr add 192.168.122.2/24 dev veth1
+    sudo ip addr add 192.168.122.1/24 dev veth0
 fi
-
-# Force bridge to be up and ensure it's properly configured
-sudo ip link set virbr0 up
-sudo ip link set dev virbr0 state up
-sudo sysctl -w net.ipv4.ip_forward=1
-sudo sysctl -w net.bridge.bridge-nf-call-iptables=1
-sudo sysctl -w net.bridge.bridge-nf-call-ip6tables=1
 
 # Enable IP forwarding
 echo "Enabling IP forwarding..."
 echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward
-
-# Ensure container filesystem is properly initialized
-echo "Initializing container filesystem..."
-sudo mkdir -p "$CONTAINER_PATH/etc"
-sudo mkdir -p "$CONTAINER_PATH/usr/local/bin"
-sudo mkdir -p "$CONTAINER_PATH/var/lib"
-sudo mkdir -p "$CONTAINER_PATH/usr/share/zoneinfo"
-sudo mkdir -p "$CONTAINER_PATH/var/lib/dpkg"
-sudo mkdir -p "$CONTAINER_PATH/var/lib/apt/lists/partial"
-sudo mkdir -p "$CONTAINER_PATH/var/cache/apt/archives/partial"
-sudo chmod 755 "$CONTAINER_PATH/etc"
-sudo chmod 755 "$CONTAINER_PATH/usr/local/bin"
-sudo chmod 755 "$CONTAINER_PATH/var/lib"
-sudo chmod 755 "$CONTAINER_PATH/var/lib/dpkg"
-sudo chmod 755 "$CONTAINER_PATH/var/lib/apt/lists/partial"
-sudo chmod 755 "$CONTAINER_PATH/var/cache/apt/archives/partial"
 
 # Configure container network
 echo "Configuring container network..."
 sudo mkdir -p "$CONTAINER_PATH/etc/systemd/network"
 cat > "$CONTAINER_PATH/etc/systemd/network/20-container.network" << 'NETWORK_EOF'
 [Match]
-Name=host0
+Name=veth1
 
 [Network]
-DHCP=yes
+Address=192.168.122.2/24
+Gateway=192.168.122.1
 DNS=8.8.8.8
 DNS=8.8.4.4
-
-[DHCP]
-UseDNS=yes
 NETWORK_EOF
 
 # Run the configuration script in the container
@@ -172,7 +147,7 @@ sudo systemd-nspawn -D "$CONTAINER_PATH" \
     --setenv=SYSTEMD_NSPAWN_UNIFIED_HIERARCHY=1 \
     --setenv=SYSTEMD_NSPAWN_USE_CGNS=0 \
     --network-veth \
-    --network-bridge=virbr0 \
+    --network-namespace-path=/var/run/netns/container-ns \
     --capability=CAP_NET_ADMIN,CAP_NET_BIND_SERVICE \
     --resolv-conf=copy-host \
     --bind=/etc/resolv.conf:/etc/resolv.conf \
