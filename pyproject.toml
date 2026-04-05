@@ -1,0 +1,28 @@
+[tool.poetry]
+name = "machineuse"
+version = "0.1.0"
+description = "Container management system for isolated browser instances"
+authors = ["Dipankar Sarkar <me@dipankar.name>"]
+readme = "README.md"
+packages = [
+    { include = "machineuse" }
+]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+uvicorn = "^0.34.3"
+fastapi = "^0.115.12"
+psutil = "^7.0.0"
+aiofiles = "^24.1.0"
+requests = "^2.32.3"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.2"
+pytest-asyncio = "^0.23.7"
+
+[tool.poetry.scripts]
+machineuse-cli = "machineuse.cli.main:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

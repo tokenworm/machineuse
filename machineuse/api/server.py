@@ -1,7 +1,4 @@
-#!/usr/bin/env python3
-"""
-FastAPI-based container instance manager for Wayland/Chromium containers
-"""
+"""FastAPI-based container instance manager for Wayland/Chromium containers."""
 
 import asyncio
 import json
@@ -11,13 +8,12 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
+
 import psutil
 import aiofiles
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import uvicorn
-
-app = FastAPI(title="Container Instance Manager")
 
 # Configuration
 CONTAINER_BASE_NAME = "wayland-chromium"
@@ -27,7 +23,9 @@ BASE_DEBUG_PORT = 9222
 BASE_STREAM_PORT = 5000
 BASE_HTTP_PORT = 8080
 
+
 class ContainerInstance(BaseModel):
+    """Model representing a container instance."""
     id: str
     name: str
     subdomain: str
@@ -40,13 +38,17 @@ class ContainerInstance(BaseModel):
     cpu_percent: float = 0.0
     memory_mb: float = 0.0
 
+
 class InstanceManager:
+    """Manager for container instances."""
+    
     def __init__(self):
         self.instances: Dict[str, ContainerInstance] = {}
-        self.load_instances()
+        # Note: load_instances is a coroutine and needs to be awaited
+        # It will be called during startup event
 
     async def load_instances(self):
-        """Load existing instances from file"""
+        """Load existing instances from file."""
         try:
             if Path(INSTANCES_FILE).exists():
                 async with aiofiles.open(INSTANCES_FILE, 'r') as f:
@@ -58,7 +60,7 @@ class InstanceManager:
             print(f"Error loading instances: {e}")
 
     async def save_instances(self):
-        """Save instances to file"""
+        """Save instances to file."""
         try:
             Path(INSTANCES_FILE).parent.mkdir(parents=True, exist_ok=True)
             data = [instance.dict() for instance in self.instances.values()]
@@ -68,11 +70,11 @@ class InstanceManager:
             print(f"Error saving instances: {e}")
 
     def generate_subdomain(self) -> str:
-        """Generate random subdomain"""
+        """Generate random subdomain."""
         return ''.join(random.choices(string.ascii_lowercase + string.digits, k=8))
 
     def get_available_ports(self) -> tuple:
-        """Get next available ports"""
+        """Get next available ports."""
         used_debug_ports = {i.debug_port for i in self.instances.values()}
         used_stream_ports = {i.stream_port for i in self.instances.values()}
         used_http_ports = {i.http_port for i in self.instances.values()}
@@ -92,7 +94,7 @@ class InstanceManager:
         return debug_port, stream_port, http_port
 
     async def create_nginx_config(self, instance: ContainerInstance):
-        """Create nginx configuration for instance"""
+        """Create nginx configuration for instance."""
         config_content = f"""
 server {{
     listen 80;
@@ -138,7 +140,7 @@ server {{
         subprocess.run(['sudo', 'systemctl', 'reload', 'nginx'])
 
     async def start_container(self, instance: ContainerInstance):
-        """Start a container instance"""
+        """Start a container instance."""
         container_name = instance.name
         
         # systemd-nspawn command
@@ -168,7 +170,7 @@ server {{
         return process
 
     async def update_resource_usage(self):
-        """Update CPU and memory usage for all instances"""
+        """Update CPU and memory usage for all instances."""
         for instance in self.instances.values():
             if instance.pid and instance.status == "running":
                 try:
@@ -179,23 +181,33 @@ server {{
                     instance.status = "stopped"
                     instance.pid = None
 
+
+# Create FastAPI app
+app = FastAPI(title="Container Instance Manager")
+
+# Create instance manager
 manager = InstanceManager()
 
-@app.on_event("startup")
-async def startup_event():
-    """Start background task for resource monitoring"""
-    asyncio.create_task(resource_monitor())
 
 async def resource_monitor():
-    """Background task to monitor resource usage"""
+    """Background task to monitor resource usage."""
     while True:
         await manager.update_resource_usage()
         await manager.save_instances()
         await asyncio.sleep(30)  # Update every 30 seconds
 
+
+@app.on_event("startup")
+async def startup_event():
+    """Start background task for resource monitoring."""
+    # Load instances on startup
+    await manager.load_instances()
+    asyncio.create_task(resource_monitor())
+
+
 @app.post("/instances", response_model=ContainerInstance)
 async def create_instance():
-    """Create a new container instance"""
+    """Create a new container instance."""
     instance_id = ''.join(random.choices(string.ascii_lowercase + string.digits, k=12))
     subdomain = manager.generate_subdomain()
     debug_port, stream_port, http_port = manager.get_available_ports()
@@ -230,21 +242,24 @@ async def create_instance():
         await manager.save_instances()
         raise HTTPException(status_code=500, detail=f"Failed to create instance: {str(e)}")
 
+
 @app.get("/instances", response_model=List[ContainerInstance])
 async def list_instances():
-    """List all container instances"""
+    """List all container instances."""
     return list(manager.instances.values())
+
 
 @app.get("/instances/{instance_id}", response_model=ContainerInstance)
 async def get_instance(instance_id: str):
-    """Get specific instance details"""
+    """Get specific instance details."""
     if instance_id not in manager.instances:
         raise HTTPException(status_code=404, detail="Instance not found")
     return manager.instances[instance_id]
 
+
 @app.delete("/instances/{instance_id}")
 async def delete_instance(instance_id: str):
-    """Stop and delete a container instance"""
+    """Stop and delete a container instance."""
     if instance_id not in manager.instances:
         raise HTTPException(status_code=404, detail="Instance not found")
     
@@ -275,14 +290,21 @@ async def delete_instance(instance_id: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to delete instance: {str(e)}")
 
+
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
+    """Health check endpoint."""
     return {
         "status": "healthy",
         "instances_count": len(manager.instances),
         "running_instances": len([i for i in manager.instances.values() if i.status == "running"])
     }
 
+
+def run_server(host: str = "0.0.0.0", port: int = 8000):
+    """Run the FastAPI server."""
+    uvicorn.run("browseruse_infra.api.server:app", host=host, port=port, reload=False)
+
+
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    run_server()
