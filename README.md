@@ -1,152 +1,146 @@
-# Machineuse
+# Machineuse v2.0
 
-Machineuse is a container management system that creates and manages isolated Wayland/Chromium browser instances. Each instance runs in its own systemd-nspawn container with dedicated resources and is accessible via dynamically generated subdomains.
+Machineuse is a distributed container management system that creates and manages isolated browser instances across multiple nodes. Built with pure NNG messaging, it provides horizontal scalability, intelligent load balancing, and efficient resource management through snapshot-based dormancy.
 
 ## Features
 
-- Create isolated browser instances with dedicated resources
-- Automatic Nginx configuration for subdomain routing
-- REST API for programmatic container management
-- CLI tool for easy container management
-- Real-time resource monitoring (CPU, memory)
-- Video streaming of browser sessions via GStreamer
+- 🏗️ **Distributed Architecture** - Horizontally scalable across multiple worker nodes
+- 🔗 **Pure NNG Messaging** - High-performance communication without external brokers
+- 🤖 **Intelligent Scheduling** - Automatic placement based on node capabilities and load
+- 🔒 **Container Isolation** - SystemD-nspawn containers with dedicated resources
+- 📊 **Real-time Metrics** - Comprehensive monitoring with time-series analytics
+- ⚡ **Snapshot Dormancy** - Resource-efficient pause/resume with filesystem snapshots
+- 🔄 **Auto-healing** - Automatic failure detection and instance migration
+- 🎯 **Flexible Storage** - SQLite for nodes, PostgreSQL option for control plane
 
-## Installation
+## Quick Start
 
-### System Requirements
+### Single Node Deployment
+```bash
+# Clone and setup
+git clone https://github.com/your-username/machineuse.git
+cd machineuse
+poetry install
 
-- Ubuntu/Debian-based system
-- systemd-nspawn support
-- Python 3.11+
-- Poetry for dependency management
+# Start worker node (includes control plane)
+python -m machineuse.nodes.agent worker-1 --control-plane
 
-### Installation Steps
+# Create your first instance
+machineuse-cli create --image ubuntu:22.04
+```
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/your-username/machineuse.git
-   cd machineuse
-   ```
+### Distributed Deployment
+```bash
+# Start control plane
+python -m machineuse.nodes.control_plane --bind tcp://*:5000
 
-2. Install dependencies:
-   ```bash
-   poetry install
-   ```
+# Start worker nodes (on different machines)
+python -m machineuse.nodes.agent worker-1 tcp://control-plane:5000
+python -m machineuse.nodes.agent worker-2 tcp://control-plane:5000
 
-3. Setup the system:
-   ```bash
-   # Run as root or with sudo
-   ./scripts/deploy.sh
-   ```
+# Create distributed instance
+machineuse-cli create --image ubuntu:22.04 --node-preference worker-2
+```
 
-## Usage
+## Usage Examples
 
-### As a Library
-
+### Python Library
 ```python
-from machineuse.client import ContainerManager
+from machineuse.nodes import WorkerNodeAgent, ControlPlaneNode
+from machineuse.client import ClusterManager
 
-# Create a client
-client = ContainerManager(base_url="http://localhost:8000")
+# Connect to distributed cluster
+client = ClusterManager("tcp://control-plane:5000")
 
-# Create a new instance
-instance = client.create_instance()
-print(f"Created instance: {instance.id}")
+# Create instance with scheduling
+instance = client.create_instance(
+    image="ubuntu:22.04",
+    config={"memory_gb": 4, "cpu_cores": 2}
+)
+print(f"Instance {instance.id} scheduled on {instance.node_id}")
 
-# List all instances
-instances = client.list_instances()
-for instance in instances:
-    print(f"Instance {instance.id}: {instance.status}")
-
-# Delete an instance
-client.delete_instance(instance.id)
+# Monitor cluster
+cluster_status = client.get_cluster_status()
+print(f"Cluster utilization: {cluster_status['utilization']}%")
 ```
 
 ### CLI
-
 ```bash
-# Create a new instance
-machineuse-cli create
+# Instance management
+machineuse-cli create --image ubuntu:22.04        # Create instance
+machineuse-cli list --node worker-1               # List instances on node
+machineuse-cli delete <id>                        # Delete instance
+machineuse-cli dormant <id>                       # Make instance dormant
+machineuse-cli revive <id>                        # Revive dormant instance
 
-# List all instances
-machineuse-cli list
-
-# Delete an instance
-machineuse-cli delete <instance_id>
-
-# Health check
-machineuse-cli health
-
-# Specify custom API URL
-machineuse-cli --url http://your-server:8000 list
+# Cluster management
+machineuse-cli nodes list                         # List all nodes
+machineuse-cli cluster status                     # Cluster overview
+machineuse-cli metrics --node worker-1            # Node metrics
 ```
 
-## API Endpoints
+### NNG Messaging API
+```python
+from machineuse.core.messaging import MessagingClient
 
-- `POST /instances` - Create a new container instance
-- `GET /instances` - List all container instances
-- `GET /instances/{instance_id}` - Get details of a specific instance
-- `DELETE /instances/{instance_id}` - Delete a container instance
-- `GET /health` - Health check endpoint
+# Direct NNG communication
+client = MessagingClient("my-client")
+await client.connect_request_socket("tcp://worker-1:5555")
 
-## Architecture
-
-The system consists of:
-
-1. **Container Manager Service**: A FastAPI service that manages container lifecycle
-2. **Base Container Template**: A pre-configured Ubuntu container used as a template
-3. **Nginx Reverse Proxy**: Routes requests to appropriate container instances
-4. **CLI Tool**: Command-line interface for managing containers
-
-For detailed architecture information, see [architecture.md](architecture.md).
-
-## Development
-
-### Setting up Development Environment
-
-1. Install Poetry:
-   ```bash
-   curl -sSL https://install.python-poetry.org | python3 -
-   ```
-
-2. Install dependencies:
-   ```bash
-   poetry install
-   ```
-
-3. Activate the virtual environment:
-   ```bash
-   poetry shell
-   ```
-
-### Running Tests
-
-```bash
-poetry run pytest
+# Send requests
+response = await client.send_request(
+    endpoint="/instances/create",
+    data={"image": "ubuntu:22.04", "config": {}}
+)
 ```
 
-## Building and Publishing
-
-To build the package for PyPI:
-
+### Testing
 ```bash
-poetry build
+# Run comprehensive tests
+poetry run pytest --cov=machineuse
+
+# Run system integration tests
+./scripts/test_system.py
+
+# Run load testing
+./scripts/test_system.py --stress
 ```
 
-To publish to PyPI:
+## Documentation
 
-```bash
-poetry publish
-```
+- 📖 [Installation Guide](docs/installation.md) - Single-node and distributed setup
+- 🏗️ [Distributed Architecture](docs/distributed-architecture.md) - NNG-based system design
+- 🔌 [NNG Messaging](docs/nng-messaging.md) - Communication protocols and patterns
+- 🤖 [Scheduling & Load Balancing](docs/scheduling.md) - Intelligent instance placement
+- 📊 [Metrics & Monitoring](docs/metrics.md) - Real-time analytics and health checks
+- ⚡ [Snapshot Management](docs/snapshots.md) - Dormancy and revival system
+- 🖥️ [CLI Reference](docs/cli.md) - Command-line interface guide
+- 🧪 [Testing Guide](docs/testing.md) - Testing distributed systems
+- 👨‍💻 [Development](docs/development.md) - Contributing and development setup
+
+## Requirements
+
+### Core Dependencies
+- Ubuntu/Debian system with systemd-nspawn support
+- Python 3.11+ and Poetry
+- Root/sudo access for container management
+
+### For Distributed Deployment
+- Multiple Linux nodes with network connectivity
+- NNG library (`pip install pynng`)
+- Optional: PostgreSQL for control plane metadata
+- Optional: DuckDB for analytics (auto-installed)
 
 ## Contributing
 
 1. Fork the repository
 2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
+3. Add tests for new functionality
+4. Ensure all tests pass: `poetry run pytest`
+5. Submit a pull request
+
+See [Development Guide](docs/development.md) for detailed instructions.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT License - see [LICENSE](LICENSE) for details.

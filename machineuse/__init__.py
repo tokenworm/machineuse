@@ -5,7 +5,15 @@ __author__ = "Dipankar Sarkar"
 __email__ = "me@dipankar.name"
 
 # Import main classes for easy access
-from .client.manager import ContainerManager
-from .api.server import app as api_app
+try:
+    from .client.manager import ContainerManager
+except ImportError:
+    ContainerManager = None
+
+# Optional API import (may fail if dependencies not installed)
+try:
+    from .api.server import app as api_app
+except ImportError:
+    api_app = None
 
 __all__ = ["ContainerManager", "api_app"]
