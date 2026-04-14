@@ -22,7 +22,7 @@ The system requires the following packages:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/machineuse.git
+git clone https://github.com/dotcommoners/machineuse.git
 cd machineuse
 ```
 

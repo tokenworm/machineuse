@@ -13,7 +13,7 @@
 
 1. **Clone and setup the repository:**
    ```bash
-   git clone https://github.com/your-username/machineuse.git
+   git clone https://github.com/dotcommoners/machineuse.git
    cd machineuse
    poetry install
    poetry shell

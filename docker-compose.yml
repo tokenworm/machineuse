@@ -1,0 +1,65 @@
+# Machineuse - Single Node Docker Compose
+# For development and small deployments
+#
+# Usage:
+#   docker-compose up -d
+#   docker-compose logs -f machineuse-api
+#   docker-compose down
+
+services:
+  machineuse-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: machineuse-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MACHINEUSE_LOG_LEVEL=INFO
+      - MACHINEUSE_DATA_DIR=/var/lib/machineuse
+      - MACHINEUSE_MAX_INSTANCES=20
+      # Uncomment for PostgreSQL backend
+      # - MACHINEUSE_DB_URL=postgresql://machineuse:machineuse@postgres:5432/machineuse
+    volumes:
+      - machineuse-data:/var/lib/machineuse
+      - ./config:/etc/machineuse:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - machineuse-net
+
+  # Optional: PostgreSQL for persistent storage
+  postgres:
+    image: postgres:15-alpine
+    container_name: machineuse-postgres
+    environment:
+      - POSTGRES_USER=machineuse
+      - POSTGRES_PASSWORD=machineuse
+      - POSTGRES_DB=machineuse
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U machineuse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - machineuse-net
+    profiles:
+      - with-postgres
+
+volumes:
+  machineuse-data:
+    driver: local
+  postgres-data:
+    driver: local
+
+networks:
+  machineuse-net:
+    driver: bridge

@@ -1,0 +1,71 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+.eggs
+dist
+build
+*.egg
+
+# Virtual environments
+.venv
+venv
+ENV
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache
+.coverage
+htmlcov
+.tox
+.nox
+
+# Documentation
+documentation/_build
+docs/_build
+site
+
+# Local development
+*.log
+*.db
+*.sqlite
+*.duckdb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Large files
+*.tar.gz
+*.zip
+*.iso
+
+# Node (web-ui)
+node_modules
+web-ui/node_modules
+machineuse-ui/node_modules
+
+# Temporary
+tmp
+temp
+*.tmp
