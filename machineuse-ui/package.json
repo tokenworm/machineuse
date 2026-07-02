@@ -44,6 +44,7 @@
     "tailwind",
     "skeleton"
   ],
-  "author": "Machineuse Team",
+  "author": "dotcommoners <contact@dotcommoners.com>",
+  "homepage": "https://docs.dotcommoners.com/machineuse/",
   "license": "MIT"
 }

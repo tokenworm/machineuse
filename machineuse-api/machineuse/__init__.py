@@ -1,8 +1,8 @@
 """Machineuse - Container management for isolated browser instances."""
 
 __version__ = "0.1.0"
-__author__ = "Dipankar Sarkar"
-__email__ = "me@dipankar.name"
+__author__ = "dotcommoners"
+__email__ = "contact@dotcommoners.com"
 
 # Import main classes for easy access
 try:

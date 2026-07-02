@@ -1,6 +1,8 @@
 # Machineuse Web UI
 
-A modern web interface for the Machineuse distributed container management system, built with Vue 3, Vite, TailwindCSS, and SkeletonUI.
+A modern web interface for **[Machineuse](https://github.com/dotcommoners/machineuse)** — distributed container management for browser automation at scale, by [dotcommoners](https://www.dotcommoners.com). Built with Vue 3, Vite, TailwindCSS, and SkeletonUI.
+
+> **Website:** [docs.dotcommoners.com/machineuse](https://docs.dotcommoners.com/machineuse/) · **Docs:** [documentation](https://docs.dotcommoners.com/machineuse/) · **Contact:** contact@dotcommoners.com
 
 ## 🚀 Features
 

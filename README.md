@@ -4,10 +4,13 @@
 [![Coverage](https://codecov.io/gh/dotcommoners/machineuse/branch/main/graph/badge.svg)](https://codecov.io/gh/dotcommoners/machineuse)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![Documentation](https://img.shields.io/badge/docs-online-green.svg)](https://docs.dotcommoners.com/machineuse)
+[![Documentation](https://img.shields.io/badge/docs-online-green.svg)](https://docs.dotcommoners.com/machineuse/)
 [![Docker](https://img.shields.io/badge/docker-ready-blue.svg)](https://github.com/dotcommoners/machineuse/pkgs/container/machineuse)
+[![Website](https://img.shields.io/badge/website-machineuse-6ee7b7.svg)](https://docs.dotcommoners.com/machineuse/)
 
 > **Distributed container management for browser automation at scale** — Create, schedule, and manage isolated browser instances across multiple nodes with intelligent load balancing and snapshot-based dormancy.
+
+> Website: **[docs.dotcommoners.com/machineuse](https://docs.dotcommoners.com/machineuse/)** · Part of **[dotcommoners](https://www.dotcommoners.com)** — open-source infrastructure for the commons.
 
 ---
 
@@ -193,6 +196,15 @@ poetry run black machineuse/ tests/
 poetry run flake8 machineuse/ tests/
 ```
 
+## About dotcommoners
+
+Machineuse is built by **[dotcommoners](https://www.dotcommoners.com)** — open-source, self-hostable infrastructure for the commons. Explore the rest of the stack:
+
+- **[RevenProx](https://github.com/dotcommoners/revenprox)** — a high-performance Zig SSE proxy for real-time streaming at scale.
+- **[All projects &amp; docs](https://www.dotcommoners.com)** · **[Documentation](https://docs.dotcommoners.com/machineuse/)**
+
+Questions or ideas? Reach us at **contact@dotcommoners.com**.
+
 ## License
 
 MIT License — see [LICENSE](LICENSE) for details.
@@ -200,7 +212,9 @@ MIT License — see [LICENSE](LICENSE) for details.
 ---
 
 <p align="center">
+  <a href="https://docs.dotcommoners.com/machineuse/">Website</a> •
+  <a href="https://docs.dotcommoners.com/machineuse/">Documentation</a> •
   <a href="https://github.com/dotcommoners/machineuse">GitHub</a> •
-  <a href="https://docs.dotcommoners.com/machineuse">Documentation</a> •
-  <a href="https://github.com/dotcommoners/machineuse/issues">Issues</a>
+  <a href="https://github.com/dotcommoners/machineuse/issues">Issues</a> •
+  <a href="https://www.dotcommoners.com">dotcommoners</a>
 </p>

@@ -2,7 +2,9 @@
 name = "machineuse"
 version = "0.1.0"
 description = "Container management system for isolated browser instances"
-authors = ["Dipankar Sarkar <me@dipankar.name>"]
+authors = ["dotcommoners <contact@dotcommoners.com>"]
+homepage = "https://docs.dotcommoners.com/machineuse/"
+repository = "https://github.com/dotcommoners/machineuse"
 readme = "README.md"
 packages = [
     { include = "machineuse" }
