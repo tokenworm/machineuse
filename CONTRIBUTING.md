@@ -125,6 +125,12 @@ machineuse/
 - **Testing**: Increase test coverage, add integration tests
 - **Features**: Discuss in an issue before implementing major features
 
+## Releasing
+
+1. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md` (moving the `[Unreleased]` entries), and the same section to `documentation/docs/reference/changelog.md`.
+2. Tag the commit `vX.Y.Z` and push the tag (`git tag vX.Y.Z && git push origin vX.Y.Z`).
+3. The release workflow creates the GitHub Release with that changelog section as its notes, then builds and pushes the Docker image. If the section is missing, the release job fails and the image is not pushed.
+
 ## Questions?
 
 - Open a [GitHub Issue](https://github.com/dotcommoners/machineuse/issues) for bugs or feature requests
