@@ -22,6 +22,8 @@ Configuration files are checked in the following order:
 | `MACHINEUSE_DB_URL` | PostgreSQL connection URL | - |
 | `MACHINEUSE_CONTROL_PLANE` | Control plane address (workers) | - |
 | `MACHINEUSE_MAX_INSTANCES` | Max containers per node | `50` |
+| `MACHINEUSE_SESSION_SECRET` | API session secret (never written to the config file) | - |
+| `MACHINEUSE_CORS_ORIGINS` | Comma-separated origins allowed to call the API from a browser (`*` is ignored) | none (same-origin only) |
 
 ## Configuration File Structure
 
@@ -35,7 +37,7 @@ Configuration files are checked in the following order:
     "host": "0.0.0.0",
     "port": 8000,
     "cors_enabled": true,
-    "cors_origins": ["*"]
+    "cors_origins": []
   },
   "storage": {
     "backend": "sqlite",
@@ -224,14 +226,25 @@ Higher weights mean that resource is prioritized when selecting a worker node.
 ## Security Configuration
 
 !!! warning "Production Security"
-    Default configuration has authentication disabled and CORS wide open. Configure these for production:
+    Default configuration has authentication disabled. Enable it for production. Cross-origin browser access is off by default (the bundled UI is served same-origin through its proxy); list the origins that need it:
 
 ```json
 {
   "api": {
     "auth_enabled": true,
     "cors_enabled": true,
-    "cors_origins": ["https://yourdomain.com"]
+    "cors_origins": ["https://yourdomain.com"],
+    "session_secret_file": "/etc/machineuse/session_secret"
   }
 }
 ```
+
+The session secret is never saved in the JSON config. Provide it with
+`MACHINEUSE_SESSION_SECRET` or `session_secret_file` (a file only the service
+user can read, e.g. `chmod 600`). A `session_secret` value in an existing
+config file still loads, with a warning, and is dropped the next time the
+config is saved. Saved config files are written with mode `0600`.
+
+For the v2 API server, set allowed origins with `MACHINEUSE_CORS_ORIGINS`
+(comma-separated). CORS responses never allow credentials; the API uses
+bearer tokens in the `Authorization` header.

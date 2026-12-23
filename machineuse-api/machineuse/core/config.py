@@ -10,6 +10,25 @@ from enum import Enum
 
 logger = logging.getLogger(__name__)
 
+SESSION_SECRET_ENV = "MACHINEUSE_SESSION_SECRET"
+CORS_ORIGINS_ENV = "MACHINEUSE_CORS_ORIGINS"
+
+
+def parse_cors_origins(raw: Optional[str]) -> list:
+    """Parse a comma-separated list of allowed CORS origins.
+
+    Empty or unset means no cross-origin access (same-origin only). A bare
+    ``*`` is ignored: list the origins that need access explicitly.
+    """
+    if not raw:
+        return []
+    return [o.strip() for o in raw.split(",") if o.strip() and o.strip() != "*"]
+
+
+def cors_origins_from_env() -> list:
+    """Allowed CORS origins from ``MACHINEUSE_CORS_ORIGINS``."""
+    return parse_cors_origins(os.getenv(CORS_ORIGINS_ENV))
+
 
 class DeploymentMode(Enum):
     """Deployment modes for Machineuse."""
@@ -110,9 +129,35 @@ class APIConfig:
     port: int = 8000
     debug: bool = False
     cors_enabled: bool = True
-    cors_origins: list = field(default_factory=lambda: ["*"])
+    # Empty means same-origin only; list origins explicitly to allow others.
+    cors_origins: list = field(default_factory=list)
     auth_enabled: bool = False
+    # Not written to the JSON config. Supply it with MACHINEUSE_SESSION_SECRET
+    # or session_secret_file (a file readable only by the service user).
     session_secret: Optional[str] = None
+    session_secret_file: Optional[str] = None
+
+    def resolve_session_secret(self) -> Optional[str]:
+        """Return the session secret.
+
+        Order: ``MACHINEUSE_SESSION_SECRET``, then ``session_secret_file``,
+        then a ``session_secret`` value loaded from an older config file.
+        """
+        env_secret = os.getenv(SESSION_SECRET_ENV)
+        if env_secret:
+            return env_secret
+        if self.session_secret_file:
+            path = Path(self.session_secret_file)
+            try:
+                if os.name == "posix" and path.stat().st_mode & 0o077:
+                    logger.warning(
+                        f"{path} is readable by other users; restrict it with chmod 600"
+                    )
+                return path.read_text().strip() or None
+            except OSError as e:
+                logger.error(f"Cannot read session secret file {path}: {e}")
+                return None
+        return self.session_secret
 
 
 @dataclass
@@ -182,6 +227,11 @@ class MachineUseConfig:
                 config.monitoring = MonitoringConfig(**data['monitoring'])
             if 'api' in data:
                 config.api = APIConfig(**data['api'])
+                if config.api.session_secret:
+                    logger.warning(
+                        f"session_secret in {config_path} is deprecated and will not be saved "
+                        f"back; set {SESSION_SECRET_ENV} or session_secret_file instead"
+                    )
 
             config.config_file = str(config_path)
             logger.info(f"Loaded configuration from {config_path}")
@@ -224,6 +274,8 @@ class MachineUseConfig:
         config.api.host = os.getenv("MACHINEUSE_API_HOST", "0.0.0.0")
         config.api.port = int(os.getenv("MACHINEUSE_API_PORT", "8000"))
         config.api.debug = os.getenv("MACHINEUSE_API_DEBUG", "false").lower() == "true"
+        config.api.cors_origins = cors_origins_from_env()
+        config.api.session_secret = os.getenv(SESSION_SECRET_ENV)
 
         logger.info("Loaded configuration from environment variables")
         return config
@@ -294,11 +346,17 @@ class MachineUseConfig:
                     "cors_enabled": self.api.cors_enabled,
                     "cors_origins": self.api.cors_origins,
                     "auth_enabled": self.api.auth_enabled,
-                    "session_secret": self.api.session_secret
+                    # The session secret itself is never written here.
+                    "session_secret_file": self.api.session_secret_file
                 }
             }
 
-            with open(config_path, 'w') as f:
+            # The file can hold connection strings, so keep it private to the
+            # owner (mode 0600) like other credential-bearing config.
+            fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            if os.name == "posix":
+                os.fchmod(fd, 0o600)
+            with os.fdopen(fd, 'w') as f:
                 json.dump(data, f, indent=2)
 
             logger.info(f"Saved configuration to {config_path}")
