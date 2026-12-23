@@ -19,6 +19,7 @@ from ..core.auth import (
     SecurityHeaders,
     create_auth_manager,
 )
+from ..core.config import cors_origins_from_env
 from ..core.lifecycle import InstanceLifecycleManager, create_lifecycle_manager
 from ..core.snapshots import SnapshotManager, create_snapshot_manager
 from ..core.storage import InstanceStatus, StorageProviderFactory
@@ -196,14 +197,17 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Add CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# CORS: same-origin only unless MACHINEUSE_CORS_ORIGINS lists origins. The API
+# authenticates with bearer tokens in headers, so credentials are not allowed.
+_cors_origins = cors_origins_from_env()
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 
 @app.middleware("http")
