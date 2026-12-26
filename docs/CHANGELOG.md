@@ -36,6 +36,7 @@
 - 🛠️ **System Testing Script**: Comprehensive end-to-end testing tool (`scripts/test_system.py`)
 
 ### Fixed
+- Config validation accepts `postgres://` URLs and also checks the analytics connection string (#15).
 - 🐛 **Import error in server.py**: Fixed incorrect module reference in `run_server()` function
 - 🧪 **Comprehensive test suite**: Created complete test coverage with 85% code coverage
   - `tests/test_api.py` - FastAPI server endpoint tests
