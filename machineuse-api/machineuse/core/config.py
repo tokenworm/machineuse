@@ -11,6 +11,11 @@ from enum import Enum
 logger = logging.getLogger(__name__)
 
 
+def _is_postgres_dsn(connection_string: str) -> bool:
+    """Check whether a DSN uses a PostgreSQL URI scheme."""
+    return connection_string.startswith(("postgresql://", "postgres://"))
+
+
 class DeploymentMode(Enum):
     """Deployment modes for Machineuse."""
     SINGLE_NODE = "single_node"
@@ -344,8 +349,16 @@ class MachineUseConfig:
             errors.append("node_id is required for distributed deployment modes")
 
         # Validate storage configuration
-        if self.storage.backend == StorageBackend.POSTGRESQL and not self.storage.connection_string.startswith("postgresql://"):
+        if self.storage.backend == StorageBackend.POSTGRESQL and not _is_postgres_dsn(
+            self.storage.connection_string
+        ):
             errors.append("PostgreSQL backend requires valid connection string")
+
+        # Validate analytics configuration
+        if self.analytics.backend == AnalyticsBackend.POSTGRESQL and not _is_postgres_dsn(
+            self.analytics.connection_string
+        ):
+            errors.append("PostgreSQL analytics backend requires valid connection string")
 
         # Validate messaging configuration
         if not self.messaging.control_plane_address:
