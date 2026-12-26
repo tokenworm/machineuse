@@ -4,11 +4,20 @@
 
 Security fixes are applied to the latest release of machineuse and to the `main` branch. Older releases do not receive security updates, so please upgrade before reporting an issue that may already be fixed.
 
+## Scope
+
+The following areas are in scope for security reports:
+
+- Container isolation
+- Instance keys and sessions
+- The control-plane API
+- Snapshots
+
 ## Reporting a vulnerability
 
 Please do not report security vulnerabilities through public GitHub issues.
 
-Instead, report them privately to the maintainer, [@tokenworm](https://github.com/tokenworm). If GitHub private vulnerability reporting is enabled for this repository, use the "Report a vulnerability" option under the Security tab, as that keeps the report private until a fix is ready.
+A private reporting channel still needs to be confirmed by the maintainer, so this policy does not name one yet. The acknowledgement timeframe also still needs to be confirmed by the maintainer.
 
 A useful report includes:
 
