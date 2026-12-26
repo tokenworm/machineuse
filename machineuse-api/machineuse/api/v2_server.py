@@ -401,8 +401,8 @@ async def get_instance_status(
 
 @app.post("/v2/instances/{instance_id}/revive")
 async def revive_instance(
-    instance_id: str = Path(...),
     request: RevivalRequest,
+    instance_id: str = Path(...),
     auth_data: Tuple[str, str] = Depends(V2Dependencies.authenticate_instance_key),
     _: None = Depends(V2Dependencies.ensure_queue_available)
 ):
@@ -438,8 +438,8 @@ async def revive_instance(
 
 @app.post("/v2/instances/{instance_id}/snapshots")
 async def create_snapshot(
-    instance_id: str = Path(...),
     request: SnapshotRequest,
+    instance_id: str = Path(...),
     auth_data: Tuple[str, str] = Depends(V2Dependencies.authenticate_instance_key),
     _: None = Depends(V2Dependencies.ensure_queue_available)
 ):
