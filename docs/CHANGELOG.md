@@ -36,6 +36,7 @@
 - 🛠️ **System Testing Script**: Comprehensive end-to-end testing tool (`scripts/test_system.py`)
 
 ### Fixed
+- 🐛 **v2_server.py parses again**: Fixed the parameter order in `revive_instance` (and `create_snapshot`) so the request body comes before the `instance_id` path parameter; the module previously raised `SyntaxError` on import (#10)
 - 🐛 **Import error in server.py**: Fixed incorrect module reference in `run_server()` function
 - 🧪 **Comprehensive test suite**: Created complete test coverage with 85% code coverage
   - `tests/test_api.py` - FastAPI server endpoint tests
