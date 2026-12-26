@@ -227,16 +227,20 @@ def main(args: List[str] = None):
 
     # config show
     show_parser = config_subparsers.add_parser("show", help="Show current configuration")
-    show_parser.add_argument("-f", "--file", help="Configuration file to show")
+    show_parser.add_argument(
+        "-f", "--file", dest="config", default=argparse.SUPPRESS, help="Configuration file to show"
+    )
 
     # config export
     export_parser = config_subparsers.add_parser("export", help="Export configuration to file")
-    export_parser.add_argument("-f", "--file", help="Source configuration file")
+    export_parser.add_argument(
+        "-f", "--file", dest="config", default=argparse.SUPPRESS, help="Source configuration file"
+    )
     export_parser.add_argument("-o", "--output", required=True, help="Output file path")
 
     # Node management commands
     run_parser = subparsers.add_parser("run", help="Run Machineuse node")
-    run_parser.add_argument("-c", "--config", help="Configuration file")
+    run_parser.add_argument("-c", "--config", default=argparse.SUPPRESS, help="Configuration file")
     run_parser.add_argument("-m", "--mode", choices=["single_node", "control_plane", "worker_node"],
                             help="Override deployment mode")
 
@@ -249,16 +253,16 @@ def main(args: List[str] = None):
         elif parsed_args.config_command == "validate":
             config_validate(parsed_args.config_file)
         elif parsed_args.config_command == "show":
-            config_show(getattr(parsed_args, 'file', None))
+            config_show(parsed_args.config)
         elif parsed_args.config_command == "export":
-            config_export(getattr(parsed_args, 'file', None), parsed_args.output)
+            config_export(parsed_args.config, parsed_args.output)
         else:
             config_parser.print_help()
         return
 
     # Handle node management commands
     if parsed_args.command == "run":
-        run_node(getattr(parsed_args, 'config', None), getattr(parsed_args, 'mode', None))
+        run_node(parsed_args.config, parsed_args.mode)
         return
 
     # Handle instance management commands
