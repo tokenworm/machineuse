@@ -131,3 +131,8 @@ machineuse/
 - Check existing documentation in `docs/` and `documentation/`
 
 Thank you for contributing!
+
+## Security
+
+Please do not report security vulnerabilities through public issues. See [SECURITY.md](SECURITY.md) for the security policy and the areas in scope for security reports.
+
