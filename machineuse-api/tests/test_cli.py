@@ -246,6 +246,56 @@ class TestMainFunction:
             main(['invalid'])
 
 
+class TestConfigPathPrecedence:
+    """Test global and command-specific configuration paths."""
+
+    @pytest.mark.parametrize(
+        ("args", "path", "mode"),
+        [
+            (["--config", "a.json", "run"], "a.json", None),
+            (["run", "-c", "b.json"], "b.json", None),
+            (["--config", "a.json", "run", "--config", "b.json"], "b.json", None),
+            (["run"], None, None),
+            (["--config", "a.json", "run", "-m", "worker_node"], "a.json", "worker_node"),
+        ],
+    )
+    def test_run_config_path(self, args, path, mode):
+        """Pass the selected file and optional mode to run_node."""
+        with patch("machineuse.cli.main.run_node") as run:
+            main(args)
+        run.assert_called_once_with(path, mode)
+
+    @pytest.mark.parametrize(
+        ("args", "path"),
+        [
+            (["--config", "a.json", "config", "show"], "a.json"),
+            (["config", "show", "-f", "b.json"], "b.json"),
+            (["--config", "a.json", "config", "show", "--file", "b.json"], "b.json"),
+            (["config", "show"], None),
+        ],
+    )
+    def test_show_config_path(self, args, path):
+        """Pass the selected file to config_show."""
+        with patch("machineuse.cli.main.config_show") as show:
+            main(args)
+        show.assert_called_once_with(path)
+
+    @pytest.mark.parametrize(
+        ("args", "path"),
+        [
+            (["--config", "a.json", "config", "export"], "a.json"),
+            (["config", "export", "-f", "b.json"], "b.json"),
+            (["--config", "a.json", "config", "export", "--file", "b.json"], "b.json"),
+            (["config", "export"], None),
+        ],
+    )
+    def test_export_config_path(self, args, path):
+        """Pass both the selected source and explicit destination to config_export."""
+        with patch("machineuse.cli.main.config_export") as export:
+            main(args + ["-o", "out.json"])
+        export.assert_called_once_with(path, "out.json")
+
+
 class TestCLIIntegration:
     """Integration tests for CLI functionality."""
 
