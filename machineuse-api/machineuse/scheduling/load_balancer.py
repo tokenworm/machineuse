@@ -264,6 +264,10 @@ class LoadBalancer:
         try:
             capabilities = node.capabilities
 
+            # Instance capacity is a hard placement limit, not just a load penalty.
+            if node.instance_count >= capabilities.get("max_instances", 10):
+                return False
+
             # Check CPU requirements
             if "cpu_cores" in requirements:
                 if capabilities.get("cpu_cores", 0) < requirements["cpu_cores"]:
